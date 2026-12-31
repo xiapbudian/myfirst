@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027元旦快乐</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #020006;
+    overflow: hidden;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    user-select: none;
+  }
+
+  canvas {
+    display: block;
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    background:
+      radial-gradient(circle at 50% 42%,
+        rgba(255, 70, 170, 0.08) 0%,
+        rgba(255, 70, 170, 0.025) 28%,
+        rgba(0, 0, 0, 0) 52%),
+      radial-gradient(circle at 50% 55%,
+        rgba(0, 0, 0, 0) 45%,
+        rgba(0, 0, 0, 0.55) 100%);
+    mix-blend-mode: screen;
+  }
+
+  /* ================= 爱心中央倒计时 ================= */
+  #countdownLayer {
+    position: fixed;
+    left: 50%;
+    top: 42%;
+    z-index: 5;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    transition: opacity 0.85s ease, filter 0.85s ease;
+  }
+
+  .countdown-box {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .countdown-number {
+    font-family: "Times New Roman", "Georgia", serif;
+    font-size: clamp(84px, 11vw, 152px);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #ffffff 0%, #ffd6ec 45%, #ff77bd 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter:
+      drop-shadow(0 0 10px rgba(255, 120, 195, 0.95))
+      drop-shadow(0 0 28px rgba(255, 45, 150, 0.72))
+      drop-shadow(0 0 58px rgba(255, 40, 145, 0.45));
+    animation: countPop 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .countdown-halo {
+    position: absolute;
+    left: 50%;
+    top: 54%;
+    width: clamp(130px, 17vw, 220px);
+    height: clamp(130px, 17vw, 220px);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: 1px solid rgba(255, 145, 205, 0.32);
+    box-shadow:
+      inset 0 0 24px rgba(255, 70, 165, 0.18),
+      0 0 28px rgba(255, 70, 165, 0.16);
+    animation: haloBreath 1s ease-out infinite;
+    z-index: -1;
+  }
+
+  @keyframes countPop {
+    0%   { transform: scale(1.5); opacity: 0; }
+    18%  { opacity: 1; }
+    36%  { transform: scale(1); opacity: 1; }
+    82%  { transform: scale(0.98); opacity: 1; }
+    100% { transform: scale(0.9); opacity: 0.35; }
+  }
+
+  @keyframes haloBreath {
+    0%   { transform: translate(-50%, -50%) scale(0.78); opacity: 0.75; }
+    100% { transform: translate(-50%, -50%) scale(1.22); opacity: 0; }
+  }
+
+  body.show-blessing #countdownLayer {
+    opacity: 0;
+    filter: blur(10px);
+  }
+
+  /* ================= 元旦祝福画面 ================= */
+  #blessingLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    background: radial-gradient(ellipse at 50% 48%, rgba(12, 1, 10, 0.52) 0%, rgba(2, 0, 6, 0.18) 42%, rgba(2, 0, 6, 0) 70%);
+    transition: opacity 1.4s ease, visibility 1.4s;
+  }
+
+  body.show-blessing #blessingLayer {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .blessing-item {
+    position: absolute;
+    left: var(--heart-cx, 50%);
+    top: var(--heart-cy, 41%);
+    margin: 0 !important;
+    width: max-content;
+    max-width: 90vw;
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(26px) scale(1.25);
+    transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .blessing-item.pop {
+    opacity: 1 !important;
+    transform: translate(-50%, -50%) translateY(0) scale(1) !important;
+  }
+
+  .blessing-end {
+    font-size: clamp(26px, 3.4vw, 46px);
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-indent: 0.22em;
+    color: #ffd2e8;
+    text-shadow:
+      0 0 12px rgba(255, 130, 195, 0.85),
+      0 0 30px rgba(255, 60, 155, 0.55);
+  }
+
+  .blessing-title {
+    margin: 14px 0 20px;
+    font-size: clamp(56px, 9vw, 126px);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-indent: 0.08em;
+    line-height: 1.12;
+    background: linear-gradient(180deg, #ffffff 0%, #ffe0f0 38%, #ff86c5 78%, #ff4da6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter:
+      drop-shadow(0 0 14px rgba(255, 130, 200, 0.85))
+      drop-shadow(0 0 42px rgba(255, 55, 155, 0.65));
+  }
+
+  .blessing-wish {
+    font-size: clamp(20px, 2.9vw, 38px);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-indent: 0.14em;
+    color: #ffeef7;
+    text-shadow:
+      0 0 12px rgba(255, 145, 205, 0.9),
+      0 0 30px rgba(255, 70, 170, 0.65);
+  }
+
+  .blessing-happy {
+    margin-top: 14px;
+    font-size: clamp(30px, 4.4vw, 60px);
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-indent: 0.28em;
+    color: #ffffff;
+    text-shadow:
+      0 0 14px rgba(255, 160, 212, 1),
+      0 0 36px rgba(255, 75, 172, 0.85),
+      0 0 72px rgba(255, 50, 150, 0.45);
+  }
+
+  .blessing-line {
+    display: none;
+  }
+
+  #replayBtn {
+    position: fixed;
+    bottom: 38px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 10px 26px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 145, 205, 0.38);
+    background: rgba(40, 6, 28, 0.45);
+    color: rgba(255, 220, 238, 0.9);
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    text-indent: 0.2em;
+    cursor: pointer;
+    pointer-events: auto;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 20px rgba(255, 70, 165, 0.18);
+    opacity: 0;
+    transition: opacity 0.8s ease, background 0.25s ease;
+  }
+
+  body.show-replay #replayBtn {
+    opacity: 1;
+  }
+
+  #replayBtn:hover {
+    background: rgba(95, 20, 66, 0.6);
+  }
+</style>
+</head>
+<body>
+<div class="vignette"></div>
+
+<!-- 爱心正中央的 3、2、1 倒计时 -->
+<div id="countdownLayer" aria-live="polite">
+  <div class="countdown-box">
+    <div class="countdown-halo"></div>
+    <div class="countdown-number" id="countdownNumber">3</div>
+  </div>
+</div>
+
+<!-- 倒计时结束后依次弹出的祝福文字 -->
+<div id="blessingLayer">
+  <div class="blessing-item blessing-end">2026落幕</div>
+  <div class="blessing-item blessing-title">2027到</div>
+  <div class="blessing-item blessing-wish">祝我们在新的一年心想事成</div>
+  <div class="blessing-item blessing-happy">天天开心</div>
+  <div class="blessing-line"></div>
+  <button id="replayBtn" type="button">重新播放</button>
+</div>
+
+<script src="https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+/* ================= 基础场景 ================= */
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x020006, 0.035);
+
+const camera = new THREE.PerspectiveCamera(
+  55,
+  innerWidth / innerHeight,
+  0.1,
+  300
+);
+camera.position.set(0, 0.9, 10.5);
+camera.lookAt(0, -0.7, 0);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: 'high-performance'
+});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x020006, 1);
+document.body.appendChild(renderer.domElement);
+
+function makeGlowTexture(inner, outer) {
+  const s = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const g = c.getContext('2d');
+
+  const grd = g.createRadialGradient(
+    s / 2, s / 2, 0,
+    s / 2, s / 2, s / 2
+  );
+
+  grd.addColorStop(0.00, inner);
+  grd.addColorStop(0.22, outer);
+  grd.addColorStop(0.55, outer.replace(/[\d.]+\)$/, '0.12)'));
+  grd.addColorStop(1.00, 'rgba(0,0,0,0)');
+
+  g.fillStyle = grd;
+  g.fillRect(0, 0, s, s);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const dotTex = makeGlowTexture(
+  'rgba(255,255,255,1)',
+  'rgba(255,255,255,0.72)'
+);
+
+const softGlowTex = makeGlowTexture(
+  'rgba(255,235,250,0.95)',
+  'rgba(255,90,180,0.38)'
+);
+
+/* ================= 着色器 ================= */
+const pointFrag = `
+  varying vec3 vColor;
+  varying float vTw;
+  varying float vAlpha;
+
+  void main() {
+    vec2 uv = gl_PointCoord - 0.5;
+    float d = length(uv);
+
+    float core = smoothstep(0.5, 0.0, d);
+    float glow = smoothstep(0.5, 0.08, d);
+    float alpha = pow(core, 1.8) * 0.75 + pow(glow, 2.2) * 0.32;
+
+    gl_FragColor = vec4(vColor, alpha * vTw * vAlpha);
+  }
+`;
+
+const heartVert = `
+  uniform float uTime;
+  uniform float uBeat;
+  uniform float uScale;
+
+  attribute float aSize;
+  attribute float aSeed;
+  attribute float aAlpha;
+  attribute vec3 aColor;
+
+  varying vec3 vColor;
+  varying float vTw;
+  varying float vAlpha;
+
+  void main() {
+    vec3 p = position * uBeat;
+
+    float wave = sin(uTime * 1.45 + aSeed * 6.2831853) * 0.032;
+    p.z += wave;
+
+    p.x += sin(uTime * 0.75 + aSeed * 12.0) * 0.006;
+    p.y += cos(uTime * 0.9 + aSeed * 9.0) * 0.006;
+
+    float tw = 0.68 + 0.32 * sin(uTime * 2.15 + aSeed * 6.2831853);
+
+    vColor = aColor;
+    vTw = tw;
+    vAlpha = aAlpha;
+
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_PointSize = aSize * tw * uScale / max(0.1, -mv.z);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const auraVert = `
+  uniform float uTime;
+  uniform float uBeat;
+  uniform float uScale;
+
+  attribute float aSize;
+  attribute float aSeed;
+  attribute vec3 aColor;
+
+  varying vec3 vColor;
+  varying float vTw;
+  varying float vAlpha;
+
+  void main() {
+    vec3 p = position * (1.0 + (uBeat - 1.0) * 0.45);
+    p.z += sin(uTime * 1.2 + aSeed * 6.2831853) * 0.055;
+
+    float tw = 0.55 + 0.45 * sin(uTime * 1.1 + aSeed * 6.2831853);
+
+    vColor = aColor;
+    vTw = tw;
+    vAlpha = 0.42;
+
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_PointSize = aSize * tw * uScale / max(0.1, -mv.z);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+function makeMaterial(vert, uniforms) {
+  return new THREE.ShaderMaterial({
+    uniforms: Object.assign({
+      uTime: { value: 0 },
+      uScale: { value: 1200 }
+    }, uniforms),
+    vertexShader: vert,
+    fragmentShader: pointFrag,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+}
+
+/* ================= 爱心粒子（空心颗粒轮廓版） ================= */
+const HEART_COUNT = 76000;
+const hPos = [];
+const hCol = [];
+const hSize = [];
+const hSeed = [];
+const hAlpha = [];
+
+const tmpColor = new THREE.Color();
+
+function heartPoint(t) {
+  const x = 16 * Math.pow(Math.sin(t), 3);
+  const y =
+    13 * Math.cos(t)
+    - 5 * Math.cos(2 * t)
+    - 2 * Math.cos(3 * t)
+    - Math.cos(4 * t);
+
+  return { x, y };
+}
+
+function addHeartParticle(px, py, pz, type, seed) {
+  hPos.push(px, py, pz);
+
+  let light;
+  let alpha;
+  let size;
+
+  if (type === 'core') {
+    light = 0.50 + Math.random() * 0.20;
+    alpha = 0.72 + Math.random() * 0.24;
+    size = 0.014 + Math.random() * 0.013;
+  } else if (type === 'edge') {
+    light = 0.46 + Math.random() * 0.22;
+    alpha = 0.58 + Math.random() * 0.28;
+    size = 0.013 + Math.random() * 0.018;
+  } else if (type === 'inside') {
+    light = 0.34 + Math.random() * 0.18;
+    alpha = 0.16 + Math.random() * 0.22;
+    size = 0.008 + Math.random() * 0.012;
+  } else if (type === 'far') {
+    light = 0.38 + Math.random() * 0.22;
+    alpha = 0.24 + Math.random() * 0.30;
+    size = 0.014 + Math.random() * 0.024;
+  } else {
+    light = 0.36 + Math.random() * 0.22;
+    alpha = 0.22 + Math.random() * 0.28;
+    size = 0.014 + Math.random() * 0.022;
+  }
+
+  if (Math.random() < 0.055) {
+    light = 0.92;
+    alpha = 1.0;
+    size *= 1.35;
+  }
+
+  tmpColor.setHSL(
+    0.925 + Math.random() * 0.030,
+    0.76 + Math.random() * 0.14,
+    Math.min(light, 0.94)
+  );
+
+  hCol.push(tmpColor.r, tmpColor.g, tmpColor.b);
+  hSize.push(size);
+  hSeed.push(seed);
+  hAlpha.push(alpha);
+}
+
+for (let i = 0; i < HEART_COUNT; i++) {
+  const t = Math.random() * Math.PI * 2;
+  const p = heartPoint(t);
+
+  const len = Math.hypot(p.x, p.y) || 1;
+  const nx = p.x / len;
+  const ny = p.y / len;
+
+  const r = Math.random();
+  let band;
+  let type;
+
+  if (r < 0.075) {
+    const innerRadius = Math.sqrt(Math.random()) * 0.78;
+    band = -innerRadius * (2.0 + Math.random() * 2.4);
+    type = 'inside';
+  } else if (r < 0.76) {
+    band = (Math.random() + Math.random() + Math.random() - 1.5) * 0.42;
+    type = 'core';
+  } else if (r < 0.92) {
+    band = (Math.random() - 0.35) * 0.95;
+    type = 'edge';
+  } else if (r < 0.975) {
+    band = 0.45 + Math.random() * 1.85;
+    type = 'far';
+  } else {
+    band = 1.4 + Math.random() * 3.2;
+    type = 'aura';
+  }
+
+  const notch = Math.exp(-Math.pow((t - Math.PI / 2) / 0.23, 2));
+  const bottom = Math.exp(-Math.pow((t - Math.PI) / 0.25, 2));
+  const thicken = 1 + Math.max(notch, bottom) * 0.58;
+  band *= thicken;
+
+  const scale = 0.075;
+  let px = (p.x + nx * band) * scale;
+  let py = (p.y + ny * band) * scale;
+
+  px += (Math.random() - 0.5) * 0.018;
+  py += (Math.random() - 0.5) * 0.018;
+
+  const pz =
+    (Math.random() - 0.5) *
+    (type === 'inside' ? 0.18 : type === 'far' ? 0.85 : 0.58);
+
+  addHeartParticle(px, py, pz, type, Math.random() * Math.PI * 2);
+}
+
+const heartGeo = new THREE.BufferGeometry();
+heartGeo.setAttribute('position', new THREE.Float32BufferAttribute(hPos, 3));
+heartGeo.setAttribute('aColor', new THREE.Float32BufferAttribute(hCol, 3));
+heartGeo.setAttribute('aSize', new THREE.Float32BufferAttribute(hSize, 1));
+heartGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(hSeed, 1));
+heartGeo.setAttribute('aAlpha', new THREE.Float32BufferAttribute(hAlpha, 1));
+
+const heartMat = makeMaterial(heartVert, {
+  uBeat: { value: 1 }
+});
+
+const heart = new THREE.Points(heartGeo, heartMat);
+heart.position.y = 0.82;
+heart.scale.setScalar(1.58);
+scene.add(heart);
+
+/* ================= 爱心外层柔雾 ================= */
+const AURA_COUNT = 12500;
+const aPos = [];
+const aCol = [];
+const aSize = [];
+const aSeed = [];
+
+for (let i = 0; i < AURA_COUNT; i++) {
+  const t = Math.random() * Math.PI * 2;
+  const p = heartPoint(t);
+
+  const len = Math.hypot(p.x, p.y) || 1;
+  const nx = p.x / len;
+  const ny = p.y / len;
+
+  const r = Math.random();
+  let band;
+
+  if (r < 0.58) {
+    band = (Math.random() - 0.5) * 3.8;
+  } else {
+    band = 1.1 + Math.random() * 5.4;
+  }
+
+  const scale = 0.075;
+
+  aPos.push(
+    (p.x + nx * band) * scale,
+    (p.y + ny * band) * scale,
+    (Math.random() - 0.5) * 1.35
+  );
+
+  tmpColor.setHSL(
+    0.925 + Math.random() * 0.030,
+    0.86,
+    0.46 + Math.random() * 0.20
+  );
+
+  aCol.push(tmpColor.r, tmpColor.g, tmpColor.b);
+  aSize.push(0.038 + Math.random() * 0.085);
+  aSeed.push(Math.random() * Math.PI * 2);
+}
+
+const auraGeo = new THREE.BufferGeometry();
+auraGeo.setAttribute('position', new THREE.Float32BufferAttribute(aPos, 3));
+auraGeo.setAttribute('aColor', new THREE.Float32BufferAttribute(aCol, 3));
+auraGeo.setAttribute('aSize', new THREE.Float32BufferAttribute(aSize, 1));
+auraGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(aSeed, 1));
+
+const auraMat = makeMaterial(auraVert, {
+  uBeat: { value: 1 }
+});
+
+const aura = new THREE.Points(auraGeo, auraMat);
+aura.position.y = 0.82;
+aura.scale.setScalar(1.58);
+scene.add(aura);
+
+/* ================= 爱心背后的大光晕 ================= */
+const halo = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map: softGlowTex,
+    color: 0xff4da6,
+    transparent: true,
+    opacity: 0.24,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  })
+);
+halo.position.set(0, 0.92, -1.3);
+halo.scale.set(6.8, 5.7, 1);
+scene.add(halo);
+
+/* ================= 全屏流动流星特效 ================= */
+const METEOR_COUNT = 150;
+const TRAIL_SEG = 24;
+const meteorStates = [];
+
+const mLinePos = new Float32Array(METEOR_COUNT * TRAIL_SEG * 2 * 3);
+const mLineCol = new Float32Array(METEOR_COUNT * TRAIL_SEG * 2 * 3);
+const mHeadPos = new Float32Array(METEOR_COUNT * 3);
+const mHeadBright = new Float32Array(METEOR_COUNT);
+const mHeadSize = new Float32Array(METEOR_COUNT);
+
+function spawnMeteor(m, initial) {
+  // 深度层铺开，远近都有流星
+  m.z = -14 + Math.random() * 16;
+
+  // 覆盖整个屏幕高度（上方、中间、下方都会出现）
+  m.x = initial ? (-22 + Math.random() * 44) : (-24 + Math.random() * 9);
+  m.y = initial ? (-8.5 + Math.random() * 19.5) : (-7.5 + Math.random() * 19);
+
+  // 统一从左上向右下划过，形成连贯的流星流动感
+  m.vx = 7.0 + Math.random() * 6.5;
+  m.vy = -2.4 - Math.random() * 3.2;
+  m.trailLen = 3.0 + Math.random() * 3.6;
+  m.life = initial ? Math.random() * 2 : 0;
+  m.maxLife = 5.5 + Math.random() * 5.5;
+  m.bright = 0.78 + Math.random() * 0.22;
+  m.size = 0.15 + Math.random() * 0.14;
+}
+
+for (let i = 0; i < METEOR_COUNT; i++) {
+  const m = {};
+  spawnMeteor(m, true);
+  meteorStates.push(m);
+  mHeadSize[i] = m.size;
+}
+
+const meteorLineGeo = new THREE.BufferGeometry();
+meteorLineGeo.setAttribute('position', new THREE.BufferAttribute(mLinePos, 3).setUsage(THREE.DynamicDrawUsage));
+meteorLineGeo.setAttribute('color', new THREE.BufferAttribute(mLineCol, 3).setUsage(THREE.DynamicDrawUsage));
+
+const meteorLineMat = new THREE.LineBasicMaterial({
+  vertexColors: true,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  fog: false
+});
+
+const meteorLines = new THREE.LineSegments(meteorLineGeo, meteorLineMat);
+meteorLines.frustumCulled = false;
+scene.add(meteorLines);
+
+const meteorHeadGeo = new THREE.BufferGeometry();
+meteorHeadGeo.setAttribute('position', new THREE.BufferAttribute(mHeadPos, 3).setUsage(THREE.DynamicDrawUsage));
+meteorHeadGeo.setAttribute('aBright', new THREE.BufferAttribute(mHeadBright, 1).setUsage(THREE.DynamicDrawUsage));
+meteorHeadGeo.setAttribute('aSize', new THREE.BufferAttribute(mHeadSize, 1));
+
+const meteorHeadMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uScale: { value: 1200 }
+  },
+  vertexShader: `
+    uniform float uScale;
+    attribute float aBright;
+    attribute float aSize;
+    varying float vBright;
+
+    void main() {
+      vBright = aBright;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = aSize * uScale / max(0.1, -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    varying float vBright;
+
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      float core = pow(smoothstep(0.5, 0.0, d), 1.6);
+      vec3 col = mix(vec3(1.0, 0.48, 0.78), vec3(1.0, 0.96, 1.0), core);
+      gl_FragColor = vec4(col, core * vBright);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+
+const meteorHeads = new THREE.Points(meteorHeadGeo, meteorHeadMat);
+meteorHeads.frustumCulled = false;
+scene.add(meteorHeads);
+
+// 顶部淡淡的粉色星云光晕，衬托流星轨迹
+const topGlow = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map: softGlowTex,
+    color: 0xff5fb8,
+    transparent: true,
+    opacity: 0.11,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  })
+);
+topGlow.position.set(0, 1.5, -14);
+topGlow.scale.set(32, 20, 1);
+scene.add(topGlow);
+
+function updateMeteors(dt, t) {
+  let idx = 0;
+
+  for (let i = 0; i < METEOR_COUNT; i++) {
+    const m = meteorStates[i];
+    m.life += dt;
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+
+    if (m.life > m.maxLife || m.x > 23 || m.y < -10) {
+      spawnMeteor(m, false);
+    }
+
+    const fadeIn = Math.min(1, m.life / 0.35);
+    const fadeOut = Math.min(1, Math.max(0, (m.maxLife - m.life) / 1.0));
+    const shimmer = 0.9 + 0.1 * Math.sin(t * 7 + i * 1.7);
+    const fade = fadeIn * fadeOut * shimmer * m.bright;
+
+    const vLen = Math.hypot(m.vx, m.vy) || 1;
+    const ux = m.vx / vLen;
+    const uy = m.vy / vLen;
+
+    for (let k = 0; k < TRAIL_SEG; k++) {
+      const f0 = k / TRAIL_SEG;
+      const f1 = (k + 1) / TRAIL_SEG;
+      const s0 = f0 * m.trailLen;
+      const s1 = f1 * m.trailLen;
+
+      const x0 = m.x - ux * s0;
+      const y0 = m.y - uy * s0;
+      const x1 = m.x - ux * s1;
+      const y1 = m.y - uy * s1;
+
+      const b0 = fade * Math.pow(1 - f0, 1.8);
+      const b1 = fade * Math.pow(1 - f1, 1.8);
+
+      mLinePos[idx] = x0;
+      mLinePos[idx + 1] = y0;
+      mLinePos[idx + 2] = m.z;
+      mLinePos[idx + 3] = x1;
+      mLinePos[idx + 4] = y1;
+      mLinePos[idx + 5] = m.z;
+
+      // 头部偏白粉，尾部渐变为深粉色
+      mLineCol[idx] = b0;
+      mLineCol[idx + 1] = b0 * (0.78 - f0 * 0.45);
+      mLineCol[idx + 2] = b0 * (0.95 - f0 * 0.12);
+      mLineCol[idx + 3] = b1;
+      mLineCol[idx + 4] = b1 * (0.78 - f1 * 0.45);
+      mLineCol[idx + 5] = b1 * (0.95 - f1 * 0.12);
+
+      idx += 6;
+    }
+
+    mHeadPos[i * 3] = m.x;
+    mHeadPos[i * 3 + 1] = m.y;
+    mHeadPos[i * 3 + 2] = m.z;
+    mHeadBright[i] = fade;
+  }
+
+  meteorLineGeo.attributes.position.needsUpdate = true;
+  meteorLineGeo.attributes.color.needsUpdate = true;
+  meteorHeadGeo.attributes.position.needsUpdate = true;
+  meteorHeadGeo.attributes.aBright.needsUpdate = true;
+
+  topGlow.material.opacity = 0.10 + 0.025 * Math.sin(t * 0.7);
+}
+
+/* ================= 背景星点 ================= */
+const STAR_N = 900;
+const sPos = [];
+const sSize = [];
+const sSeed = [];
+
+for (let i = 0; i < STAR_N; i++) {
+  sPos.push(
+    (Math.random() * 2 - 1) * 48,
+    Math.random() * 30 - 3,
+    -Math.random() * 42 - 8
+  );
+
+  sSize.push(0.035 + Math.random() * 0.075);
+  sSeed.push(Math.random() * Math.PI * 2);
+}
+
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+starGeo.setAttribute('aSize', new THREE.Float32BufferAttribute(sSize, 1));
+starGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(sSeed, 1));
+
+const starMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uScale: { value: 1200 }
+  },
+  vertexShader: `
+    uniform float uTime;
+    uniform float uScale;
+
+    attribute float aSize;
+    attribute float aSeed;
+
+    varying float vTw;
+
+    void main() {
+      float tw = 0.45 + 0.55 * sin(uTime * 0.7 + aSeed * 6.2831853);
+      vTw = tw;
+
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = aSize * tw * uScale / max(0.1, -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    varying float vTw;
+
+    void main() {
+      vec2 uv = gl_PointCoord - 0.5;
+      float d = length(uv);
+      float a = smoothstep(0.5, 0.0, d);
+      a = pow(a, 2.0);
+      gl_FragColor = vec4(1.0, 0.78, 0.92, a * vTw * 0.42);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+/* ================= 漂浮微光粒子 ================= */
+const DUST_N = 1500;
+const dPos = [];
+const dSize = [];
+const dSeed = [];
+
+for (let i = 0; i < DUST_N; i++) {
+  dPos.push(
+    (Math.random() - 0.5) * 14,
+    -1.1 + Math.random() * 5.2,
+    -2.8 + Math.random() * 7.5
+  );
+
+  dSize.push(0.014 + Math.random() * 0.042);
+  dSeed.push(Math.random() * Math.PI * 2);
+}
+
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dPos, 3));
+dustGeo.setAttribute('aSize', new THREE.Float32BufferAttribute(dSize, 1));
+dustGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(dSeed, 1));
+
+const dustMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uScale: { value: 1200 }
+  },
+  vertexShader: `
+    uniform float uTime;
+    uniform float uScale;
+
+    attribute float aSize;
+    attribute float aSeed;
+
+    varying float vTw;
+
+    void main() {
+      vec3 p = position;
+      p.y += sin(uTime * 0.35 + aSeed * 6.2831853) * 0.12;
+      p.x += cos(uTime * 0.22 + aSeed * 9.0) * 0.05;
+
+      float tw = 0.35 + 0.65 * sin(uTime * 0.9 + aSeed * 6.2831853);
+      vTw = tw;
+
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = aSize * tw * uScale / max(0.1, -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    varying float vTw;
+
+    void main() {
+      vec2 uv = gl_PointCoord - 0.5;
+      float d = length(uv);
+      float a = smoothstep(0.5, 0.0, d);
+      gl_FragColor = vec4(1.0, 0.48, 0.78, a * vTw * 0.36);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+
+const dust = new THREE.Points(dustGeo, dustMat);
+scene.add(dust);
+
+/* ================= 祝福画面绽放粒子 ================= */
+const BURST_N = 2400;
+const bPos = new Float32Array(BURST_N * 3);
+const bVel = new Float32Array(BURST_N * 3);
+const bSeed = new Float32Array(BURST_N);
+
+for (let i = 0; i < BURST_N; i++) {
+  const u = Math.random() * 2 - 1;
+  const theta = Math.random() * Math.PI * 2;
+  const r = Math.sqrt(1 - u * u);
+  const speed = 2.4 + Math.random() * 4.8;
+
+  bVel[i * 3] = r * Math.cos(theta) * speed;
+  bVel[i * 3 + 1] = Math.abs(u) * speed * 0.85 + 0.6;
+  bVel[i * 3 + 2] = r * Math.sin(theta) * speed * 0.45;
+  bSeed[i] = Math.random() * Math.PI * 2;
+}
+
+const burstGeo = new THREE.BufferGeometry();
+burstGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+burstGeo.setAttribute('aVel', new THREE.BufferAttribute(bVel, 3));
+burstGeo.setAttribute('aSeed', new THREE.BufferAttribute(bSeed, 1));
+
+const burstMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uProgress: { value: 2 },
+    uScale: { value: 1200 }
+  },
+  vertexShader: `
+    uniform float uProgress;
+    uniform float uScale;
+
+    attribute vec3 aVel;
+    attribute float aSeed;
+
+    varying float vAlpha;
+    varying float vHueMix;
+
+    void main() {
+      float p = clamp(uProgress, 0.0, 1.0);
+      float ease = 1.0 - pow(1.0 - min(p * 1.6, 1.0), 3.0);
+
+      vec3 pos = position + aVel * ease;
+      pos.y -= 2.6 * p * p;
+      pos.x += sin(p * 9.0 + aSeed) * 0.06;
+
+      vAlpha = (1.0 - p) * (0.55 + 0.45 * sin(p * 28.0 + aSeed));
+      vHueMix = fract(aSeed);
+
+      vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+      gl_PointSize = (0.022 + fract(aSeed * 3.7) * 0.026) * uScale / max(0.1, -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    varying float vAlpha;
+    varying float vHueMix;
+
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      float a = pow(smoothstep(0.5, 0.0, d), 1.8);
+      vec3 col = mix(vec3(1.0, 0.42, 0.74), vec3(1.0, 0.86, 0.62), step(0.78, vHueMix));
+      gl_FragColor = vec4(col, a * max(vAlpha, 0.0) * 0.9);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+
+const burst = new THREE.Points(burstGeo, burstMat);
+burst.position.set(0, 0.9, -0.4);
+scene.add(burst);
+
+/* ================= 倒计时与画面切换逻辑 ================= */
+const COUNTDOWN_DURATION = 3; // 3、2、1 各占 1 秒，共 3 秒
+const countdownLayer = document.getElementById('countdownLayer');
+const countdownNumber = document.getElementById('countdownNumber');
+const replayBtn = document.getElementById('replayBtn');
+
+let phaseStart = performance.now();
+let lastCount = 0;
+let blessingStarted = false;
+let blessingElapsed = 0;
+
+function updateCountdownUI(elapsed) {
+  const current = Math.max(1, 3 - Math.floor(elapsed));
+
+  if (current !== lastCount) {
+    lastCount = current;
+    countdownNumber.textContent = current;
+
+    // 重新触发每一次数字跳动动画
+    countdownNumber.style.animation = 'none';
+    void countdownNumber.offsetWidth;
+    countdownNumber.style.animation = '';
+  }
+}
+
+const blessingItems = Array.from(document.querySelectorAll('.blessing-item'));
+// 每一句：开始显示时间、消失时间（毫秒，相对倒计时结束时刻），最后一句常驻
+const blessingSchedule = [
+  { show: 300,  hide: 2350 },
+  { show: 2500, hide: 4550 },
+  { show: 4700, hide: 7200 },
+  { show: 7350, hide: null }
+];
+let popTimers = [];
+
+function clearPopTimers() {
+  popTimers.forEach(id => clearTimeout(id));
+  popTimers = [];
+}
+
+function startBlessing() {
+  if (blessingStarted) return;
+  blessingStarted = true;
+  blessingElapsed = 0;
+  burstMat.uniforms.uProgress.value = 0;
+  document.body.classList.add('show-blessing');
+
+  clearPopTimers();
+  blessingItems.forEach(el => el.classList.remove('pop'));
+
+  blessingSchedule.forEach((step, i) => {
+    const el = blessingItems[i];
+    popTimers.push(setTimeout(() => el.classList.add('pop'), step.show));
+    if (step.hide !== null) {
+      popTimers.push(setTimeout(() => el.classList.remove('pop'), step.hide));
+    }
+  });
+
+  // 最后一句出现后显示“重新播放”按钮
+  popTimers.push(setTimeout(() => {
+    document.body.classList.add('show-replay');
+  }, 7700));
+}
+
+function resetExperience() {
+  clearPopTimers();
+  blessingItems.forEach(el => el.classList.remove('pop'));
+  phaseStart = performance.now();
+  lastCount = 0;
+  blessingStarted = false;
+  blessingElapsed = 0;
+  burstMat.uniforms.uProgress.value = 2;
+  document.body.classList.remove('show-blessing');
+  document.body.classList.remove('show-replay');
+  countdownNumber.textContent = '3';
+  countdownNumber.style.animation = 'none';
+  void countdownNumber.offsetWidth;
+  countdownNumber.style.animation = '';
+  updateCountdownUI(0);
+}
+
+replayBtn.addEventListener('click', resetExperience);
+
+/* ================= 鼠标视差 ================= */
+let mx = 0;
+let my = 0;
+
+addEventListener('pointermove', e => {
+  mx = (e.clientX / innerWidth - 0.5) * 2;
+  my = (e.clientY / innerHeight - 0.5) * 2;
+});
+
+/* ================= 自适应尺寸 ================= */
+function updateScale() {
+  const h = renderer.domElement.height;
+  const fov = camera.fov * Math.PI / 180;
+  const s = h / (2 * Math.tan(fov / 2));
+
+  heartMat.uniforms.uScale.value = s;
+  auraMat.uniforms.uScale.value = s;
+  meteorHeadMat.uniforms.uScale.value = s;
+  starMat.uniforms.uScale.value = s;
+  dustMat.uniforms.uScale.value = s;
+  burstMat.uniforms.uScale.value = s;
+}
+
+updateScale();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  updateScale();
+});
+
+/* ================= 心跳动画与主循环 ================= */
+const clock = new THREE.Clock();
+const heartScreenPos = new THREE.Vector3();
+let prevTime = 0;
+
+function heartbeat(t) {
+  const c = (t * 0.88) % 1;
+
+  const lub = Math.exp(-Math.pow((c - 0.12) / 0.065, 2));
+  const dub = 0.55 * Math.exp(-Math.pow((c - 0.35) / 0.085, 2));
+
+  return 1 + 0.095 * lub + 0.045 * dub;
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const t = clock.getElapsedTime();
+  const dt = Math.min(0.05, Math.max(0, t - prevTime));
+  prevTime = t;
+  const beat = heartbeat(t);
+  const pulse = (beat - 1) / 0.095;
+
+  // 计算倒计时阶段已进行时间
+  const phaseTime = (performance.now() - phaseStart) / 1000;
+
+  if (!blessingStarted) {
+    if (phaseTime >= COUNTDOWN_DURATION) {
+      startBlessing();
+    } else {
+      updateCountdownUI(phaseTime);
+    }
+  } else {
+    blessingElapsed = (performance.now() - phaseStart) / 1000 - COUNTDOWN_DURATION;
+    burstMat.uniforms.uProgress.value = blessingElapsed / 3.8;
+  }
+
+  heartMat.uniforms.uTime.value = t;
+  heartMat.uniforms.uBeat.value = beat;
+
+  auraMat.uniforms.uTime.value = t;
+  auraMat.uniforms.uBeat.value = beat;
+
+  updateMeteors(dt, t);
+  starMat.uniforms.uTime.value = t;
+  dustMat.uniforms.uTime.value = t;
+
+  // 爱心保持正面固定，不做左右旋转
+
+  // 祝福画面出现后，爱心轻微下沉并退后一点，衬托文字
+  const baseHeartY = 0.82 + Math.sin(t * 1.15) * 0.025;
+  const targetOffset = blessingStarted ? -0.18 : 0;
+  heart.position.y += (baseHeartY + targetOffset - heart.position.y) * 0.025;
+  aura.position.y = heart.position.y;
+
+  const heartScaleTarget = blessingStarted ? 1.68 : 1.58;
+  const nextScale = THREE.MathUtils.lerp(heart.scale.x, heartScaleTarget, 0.03);
+  heart.scale.setScalar(nextScale);
+  aura.scale.setScalar(nextScale);
+
+  halo.material.opacity = 0.18 + pulse * 0.10 + (blessingStarted ? 0.05 : 0);
+  const haloScale = (1 + pulse * 0.065) * nextScale;
+  halo.scale.set(6.8 * haloScale, 5.7 * haloScale, 1);
+
+  stars.rotation.y = t * 0.008;
+  dust.rotation.y = Math.sin(t * 0.12) * 0.08;
+
+  const tx = mx * 0.85 + Math.sin(t * 0.18) * 0.22;
+  const ty = 0.9 - my * 0.42 + Math.sin(t * 0.23) * 0.10;
+
+  camera.position.x += (tx - camera.position.x) * 0.035;
+  camera.position.y += (ty - camera.position.y) * 0.035;
+  camera.lookAt(0, -0.7, 0);
+
+  renderer.render(scene, camera);
+
+  // 将爱心 3D 中心投影到屏幕，让倒计时和祝福语都位于爱心正中间那一行
+  heartScreenPos.set(0, heart.position.y, 0).project(camera);
+  countdownLayer.style.left = ((heartScreenPos.x * 0.5 + 0.5) * innerWidth) + 'px';
+  countdownLayer.style.top = ((-heartScreenPos.y * 0.5 + 0.5) * innerHeight) + 'px';
+
+  heartScreenPos.set(0, heart.position.y - 0.2 * heart.scale.x, 0).project(camera);
+  document.documentElement.style.setProperty('--heart-cx', ((heartScreenPos.x * 0.5 + 0.5) * innerWidth) + 'px');
+  document.documentElement.style.setProperty('--heart-cy', ((-heartScreenPos.y * 0.5 + 0.5) * innerHeight) + 'px');
+}
+
+updateCountdownUI(0);
+animate();
+</script>
+</body>
+</html>
